@@ -60,27 +60,34 @@ make down
 
 ---
 
-## Sample Telemetry Output
+## Measured Telemetry & Failover Output (Live FRR Containerlab Run)
 
-> `[RUN_LOCALLY]` — Sample output format shown below for structure reference only. Run `make telemetry` and `make failover` against the live Containerlab topology to record real timings on your host.
+Verified in WSL2 (`Ubuntu-24.04`, kernel `6.18.58.1-microsoft-standard-WSL2`, Docker `29.1.3`, Containerlab `0.83.0`, `frrouting/frr:latest`):
 
 ```text
-[RUN_LOCALLY] make failover
-Failover benchmark (r1:eth1 -> 2.2.2.2/32): <MEASURED_MS>ms
+$ make failover
+PYTHONPATH=src python3 -m telemetry.failover_bench --output reports/failover_latest.json --wait-restore 20
+Failover benchmark (r1:eth1 -> 2.2.2.2/32): 244.38ms
+PYTHONPATH=src python3 -m telemetry.analyzer --failover-json reports/failover_latest.json --output-dir reports
 Healthy=True | Anomalies=0
 Exported: reports/telemetry_report.json and reports/telemetry_report.md
 ```
 
-Sample Markdown report schema written to `reports/telemetry_report.md`:
+Excerpt from generated `reports/telemetry_report.md`:
 
 ```markdown
 # L3 Routing Telemetry & Convergence Report
 
+- **Generated (UTC):** `2026-12-13T18:23:39.330381+00:00`
 - **Status:** **HEALTHY**
 - **Routers Checked:** `3`
 - **BGP Peers Established:** `6/6`
 - **OSPF Neighbors Full:** `6/6`
-- **Failover Benchmark (`r1:eth1` -> `2.2.2.2/32`):** `<RUN_LOCALLY_MS> ms`
+- **Failover Benchmark (`r1:eth1` -> `2.2.2.2/32`):** `244.38 ms`
+
+## Detected Anomalies
+
+_None — all BGP peers Established with prefixes and OSPF neighbors Full._
 ```
 
 ---

@@ -10,6 +10,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Callable
 
+from telemetry.collector import collect_cluster_telemetry
 from telemetry.runner import DEFAULT_CONTAINER_PREFIX, CommandRunner, docker_exec
 
 ROUTE_JSON_CMD = ["vtysh", "-c", "show ip route json"]
@@ -104,6 +105,7 @@ def run_failover_benchmark(
     prefix: str = DEFAULT_CONTAINER_PREFIX,
     clock: Callable[[], float] = time.monotonic,
     sleeper: Callable[[float], None] = time.sleep,
+    wait_restore_seconds: float = 0.0,
 ) -> FailoverResult:
     """Take `node:iface` down, poll `show ip route json` until backup converges, then restore."""
     ts = datetime.now(timezone.utc).isoformat()
@@ -180,6 +182,14 @@ def run_failover_benchmark(
         if not link_restored:
             restore_err = f"Failed to restore {node}:{iface}: {up_res.stderr.strip()}"
             err = f"{err}; {restore_err}" if err else restore_err
+        elif wait_restore_seconds > 0:
+            _wait_for_cluster_recovery(
+                wait_seconds=wait_restore_seconds,
+                runner=runner,
+                prefix=prefix,
+                clock=clock,
+                sleeper=sleeper,
+            )
 
     return FailoverResult(
         node=node,
@@ -198,6 +208,31 @@ def run_failover_benchmark(
     )
 
 
+def _wait_for_cluster_recovery(
+    wait_seconds: float,
+    runner: CommandRunner | None,
+    prefix: str,
+    clock: Callable[[], float],
+    sleeper: Callable[[float], None],
+) -> bool:
+    """Poll until BGP sessions with prefixes and Full OSPF neighbors re-establish."""
+    deadline = clock() + wait_seconds
+    while clock() <= deadline:
+        cluster = collect_cluster_telemetry(runner=runner, prefix=prefix)
+        all_healthy = bool(cluster.routers) and all(
+            not snap.errors
+            and len(snap.bgp_peers) >= 2
+            and all(p.is_established and p.prefixes_received > 0 for p in snap.bgp_peers)
+            and len(snap.ospf_neighbors) >= 2
+            and all(n.is_full for n in snap.ospf_neighbors)
+            for snap in cluster.routers
+        )
+        if all_healthy:
+            return True
+        sleeper(0.5)
+    return False
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Benchmark OSPF/BGP failover convergence.")
     parser.add_argument("--node", default="r1")
@@ -208,6 +243,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--container-prefix", default=DEFAULT_CONTAINER_PREFIX)
     parser.add_argument("--poll-ms", type=float, default=100.0)
     parser.add_argument("--timeout-ms", type=float, default=10000.0)
+    parser.add_argument("--wait-restore", type=float, default=0.0)
     parser.add_argument("--output", type=Path, default=Path("reports/failover_latest.json"))
     args = parser.parse_args(argv)
 
@@ -220,6 +256,7 @@ def main(argv: list[str] | None = None) -> int:
         poll_interval_ms=args.poll_ms,
         timeout_ms=args.timeout_ms,
         prefix=args.container_prefix,
+        wait_restore_seconds=args.wait_restore,
     )
     args.output.parent.mkdir(parents=True, exist_ok=True)
     args.output.write_text(json.dumps(result.to_dict(), indent=2), encoding="utf-8")

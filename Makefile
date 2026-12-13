@@ -14,7 +14,7 @@ telemetry:
 	PYTHONPATH=src $(PYTHON) -m telemetry.analyzer --output-dir reports
 
 failover:
-	PYTHONPATH=src $(PYTHON) -m telemetry.failover_bench --output reports/failover_latest.json
+	PYTHONPATH=src $(PYTHON) -m telemetry.failover_bench --output reports/failover_latest.json --wait-restore 20
 	PYTHONPATH=src $(PYTHON) -m telemetry.analyzer --failover-json reports/failover_latest.json --output-dir reports
 
 test:
