@@ -1,5 +1,9 @@
 # L3 Routing & Telemetry Lab (`l3-routing-telemetry-lab`)
 
+[![CI](https://github.com/yashsudheerdixit/l3-routing-telemetry-lab/actions/workflows/ci.yml/badge.svg)](https://github.com/yashsudheerdixit/l3-routing-telemetry-lab/actions/workflows/ci.yml)
+![Python 3.10+](https://img.shields.io/badge/Python-3.10%2B-3776AB?style=flat&logo=python&logoColor=white)
+![FRRouting](https://img.shields.io/badge/FRRouting-OSPF%20%2B%20eBGP-009688?style=flat)
+
 A minimal, production-structured **Containerlab + FRRouting (FRR)** lab with **OSPF Area 0 + eBGP** convergence, automated **Python network telemetry collection**, **link-flap failover benchmarking**, and **structured anomaly analysis** using only the Python standard library (`pytest` + `ruff` for test/lint).
 
 ---
