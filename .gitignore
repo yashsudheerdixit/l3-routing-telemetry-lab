@@ -1,0 +1,10 @@
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+.coverage
+clab-l3-routing-lab/
+.topology.clab.yml.bak
+reports/
+.DS_Store

@@ -1,0 +1,24 @@
+[project]
+name = "l3-routing-telemetry-lab"
+version = "0.1.0"
+description = "L2/L3 OSPF/eBGP Containerlab routing topology with Python telemetry, failover benchmarking, and anomaly analysis"
+requires-python = ">=3.10"
+dependencies = []
+
+[project.optional-dependencies]
+dev = [
+  "pytest>=8.0",
+  "ruff>=0.4",
+]
+
+[tool.pytest.ini_options]
+pythonpath = ["src", "."]
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py310"
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "W"]
